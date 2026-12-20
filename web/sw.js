@@ -1,4 +1,4 @@
-const V="loop-v1",SHELL=["./","index.html","manifest.webmanifest"];
+const V="loop-v4",SHELL=["./","index.html","config.js","manifest.webmanifest"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener("fetch",e=>{

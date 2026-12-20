@@ -42,6 +42,22 @@ p{margin:0;font-size:17px;line-height:1.45;max-width:34ch}
 .hint{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;color:currentColor;font:600 12px "JetBrains Mono",monospace;opacity:.7}
 .end{align-items:flex-start;gap:18px}
 .cta{font:700 16px "Bricolage Grotesque",sans-serif;padding:14px 22px;border-radius:6px;border:0;background:#fff;color:#111;cursor:pointer}
+#toprow{display:flex;align-items:center;gap:8px}
+#account-button{flex:none;font:600 12px "Bricolage Grotesque",sans-serif;color:#fff;background:rgba(255,255,255,.16);border:0;border-radius:6px;padding:8px 10px;cursor:pointer}
+dialog{width:min(calc(100% - 32px),390px);padding:22px;border:0;border-radius:8px;color:#16141f;background:#f4f1fb;font:400 15px/1.45 "Bricolage Grotesque",system-ui,sans-serif}
+dialog::backdrop{background:rgba(0,0,0,.68)}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.dialog-head h2{font-size:24px}
+.dialog-close{width:36px;height:36px;border:0;border-radius:6px;background:#e2dfeb;color:#16141f;font-size:20px;cursor:pointer}
+.auth-tabs{display:flex;gap:8px;margin-bottom:14px}
+.auth-tabs button{flex:1;padding:9px;border:1px solid #aaa5b7;border-radius:6px;background:transparent;color:inherit;font:600 14px "Bricolage Grotesque",sans-serif;cursor:pointer}
+.auth-tabs button.on{background:#16141f;color:#fff;border-color:#16141f}
+#auth-form{display:grid;gap:12px}
+#auth-form label{display:grid;gap:5px;font-weight:600}
+#auth-form input{width:100%;padding:11px;border:1px solid #aaa5b7;border-radius:6px;background:#fff;color:#16141f;font:inherit}
+#auth-submit,#sign-out{padding:11px 14px;border:0;border-radius:6px;background:#16141f;color:#fff;font:700 15px "Bricolage Grotesque",sans-serif;cursor:pointer}
+#auth-message{min-height:1.45em;margin-top:12px;color:#6b2632}
+#signed-in[hidden],#auth-form[hidden],#auth-tabs[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){#feed{scroll-behavior:auto}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -55,23 +71,41 @@ p{margin:0;font-size:17px;line-height:1.45;max-width:34ch}
 <body>
 <div id="app">
   <div id="top">
-    <div id="chips" role="tablist" aria-label="Topics"></div>
+    <div id="toprow"><div id="chips" role="tablist" aria-label="Topics"></div><button id="account-button" type="button">Sign in</button></div>
     <div id="meter" aria-hidden="true"></div>
     <div id="status"><span id="count"></span><span id="streak"></span></div>
   </div>
+  <dialog id="account-dialog" aria-labelledby="account-title">
+    <div class="dialog-head"><h2 id="account-title">Your Loop account</h2><button class="dialog-close" id="dialog-close" type="button" aria-label="Close">×</button></div>
+    <div class="auth-tabs" id="auth-tabs"><button type="button" data-auth-mode="signin" class="on">Sign in</button><button type="button" data-auth-mode="signup">Create account</button></div>
+    <form id="auth-form">
+      <label>Email<input id="auth-email" type="email" autocomplete="email" required></label>
+      <label>Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required></label>
+      <button id="auth-submit" type="submit">Sign in</button>
+    </form>
+    <div id="signed-in" hidden><p id="signed-in-email"></p><button id="sign-out" type="button">Sign out</button></div>
+    <p id="auth-message" role="status" aria-live="polite"></p>
+  </dialog>
   <div id="feed" tabindex="0" aria-label="Lesson feed"></div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
 <script>
 var CARDS=[];
 var TOPICS=["All","Python","JavaScript","SQL","Git"];
-var state={topic:"All",seen:{},liked:{},saved:{},answered:0,correct:0};
+var state={topic:"All",seen:{},liked:{},saved:{},answered:0,correct:0,user:null,userDataLoaded:true};
 var feed=document.getElementById("feed"),chips=document.getElementById("chips");
-function list(){return CARDS.map(function(c,i){c.id=i;return c}).filter(function(c){return state.topic==="All"||c.t===state.topic})}
+var accountDialog=document.getElementById("account-dialog"),authForm=document.getElementById("auth-form"),authTabs=document.getElementById("auth-tabs");
+var authMode="signin",supabaseClient=null;
+if(window.supabase&&window.LOOP_CONFIG&&window.LOOP_CONFIG.supabaseUrl.indexOf("YOUR_")===-1&&window.LOOP_CONFIG.supabaseAnonKey.indexOf("YOUR_")===-1){
+  supabaseClient=window.supabase.createClient(window.LOOP_CONFIG.supabaseUrl,window.LOOP_CONFIG.supabaseAnonKey);
+}
+function list(){return CARDS.filter(function(c){return state.topic==="All"||c.t===state.topic})}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function render(){
-  var cs=list();feed.innerHTML="";state.seen={};
+  var cs=list();feed.innerHTML="";
   cs.forEach(function(c,i){
-    var s=el("section","card");s.style.background=c.bg;s.style.setProperty("--fg",c.fg);s.style.setProperty("--code",c.code);s.dataset.i=i;
+    var s=el("section","card");s.style.background=c.bg;s.style.setProperty("--fg",c.fg);s.style.setProperty("--code",c.code);s.dataset.i=i;s.dataset.lessonId=c.id;
     s.appendChild(el("div","lang",c.t+(c.q?" · quiz":" · lesson")));
     s.appendChild(el("h2","",c.q||c.h));
     s.appendChild(el("pre","",c.c));
@@ -82,9 +116,9 @@ function render(){
         var b=el("button","opt",o);
         b.onclick=function(){
           if(box.dataset.done)return;box.dataset.done=1;
-          state.answered++;if(k===c.a)state.correct++;
-          [].forEach.call(box.children,function(x,j){x.classList.add(j===c.a?"right":(j===k?"wrong":"wrong"))});
-          if(k===c.a){b.classList.remove("wrong")}
+          var correct=k===c.a;state.answered++;if(correct)state.correct++;
+          [].forEach.call(box.children,function(x,j){if(j===c.a)x.classList.add("right");else if(j===k)x.classList.add("wrong")});
+          recordQuiz(c.id,k,correct);
           why.classList.add("show");stats();
         };
         box.appendChild(b);
@@ -103,34 +137,137 @@ function render(){
   var ep=el("p","","");ep.id="endp";e.appendChild(ep);
   var btn=el("button","cta","Start another round");btn.onclick=function(){state.topic=state.topic;render();feed.scrollTop=0};
   e.appendChild(btn);feed.appendChild(e);
-  var m=document.getElementById("meter");m.innerHTML="";cs.forEach(function(){m.appendChild(document.createElement("i"))});
-  mark(0);stats();
+  var m=document.getElementById("meter");m.innerHTML="";cs.forEach(function(c){var tick=document.createElement("i");tick.classList.toggle("done",!!state.seen[c.id]);m.appendChild(tick)});
+  stats();
 }
 function act(icon,kind,c){
   var w=el("div","");var b=el("button","",icon);
   b.setAttribute("aria-label",kind+" this lesson");
   var map=kind==="like"?state.liked:state.saved;
-  var n=el("small","",kind==="like"?String(12+c.id*7):"save");
-  b.onclick=function(){
-    map[c.id]=!map[c.id];b.classList.toggle("on",!!map[c.id]);
-    if(kind==="like")n.textContent=String(12+c.id*7+(map[c.id]?1:0));
-    stats();
+  var n=el("small","",kind==="like"?"like":"save");
+  b.classList.toggle("on",!!map[c.id]);
+  b.disabled=!!state.user&&!state.userDataLoaded;
+  b.onclick=async function(){
+    b.disabled=true;
+    try{
+      await toggleLesson(kind,c.id);
+      var currentMap=kind==="like"?state.liked:state.saved;
+      b.classList.toggle("on",!!currentMap[c.id]);stats();
+    }finally{b.disabled=false}
   };
   w.appendChild(b);w.appendChild(n);return w;
 }
-function mark(i){
-  state.seen[i]=1;var cs=list(),ms=document.querySelectorAll("#meter i");
-  ms.forEach(function(x,k){x.classList.toggle("done",!!state.seen[k])});stats();
+function mark(lessonId){
+  if(state.seen[lessonId])return;
+  state.seen[lessonId]=1;var cs=list(),ms=document.querySelectorAll("#meter i");
+  ms.forEach(function(x,k){x.classList.toggle("done",!!state.seen[cs[k].id])});
+  if(state.user)recordLessonView(lessonId);
+  stats();
 }
 function stats(){
-  var cs=list(),n=Object.keys(state.seen).length,sv=Object.keys(state.saved).filter(function(k){return state.saved[k]}).length;
-  document.getElementById("count").textContent=Math.min(n,cs.length)+" of "+cs.length+" today";
+  var cs=list(),n=cs.filter(function(c){return state.seen[c.id]}).length,sv=Object.keys(state.saved).filter(function(k){return state.saved[k]}).length;
+  document.getElementById("count").textContent=n+" of "+cs.length+" lessons";
   document.getElementById("streak").textContent=state.answered?state.correct+"/"+state.answered+" quiz":"";
   var p=document.getElementById("endp");
   if(p)p.textContent="You saw "+Math.min(n,cs.length)+" lessons, got "+state.correct+" of "+state.answered+" quizzes right and saved "+sv+". The feed stops here on purpose.";
 }
+function authMessage(message){document.getElementById("auth-message").textContent=message||""}
+function updateAuthView(){
+  var signedIn=!!state.user;
+  document.getElementById("account-button").textContent=signedIn?"Account":"Sign in";
+  authTabs.hidden=signedIn;authForm.hidden=signedIn;document.getElementById("signed-in").hidden=!signedIn;
+  if(signedIn)document.getElementById("signed-in-email").textContent=state.user.email||"Signed in";
+  document.getElementById("auth-submit").textContent=authMode==="signin"?"Sign in":"Create account";
+  document.getElementById("auth-password").autocomplete=authMode==="signin"?"current-password":"new-password";
+}
+function clearAccountData(){state.seen={};state.liked={};state.saved={};state.answered=0;state.correct=0;state.userDataLoaded=!state.user}
+function applySession(session){
+  var next=session&&session.user?session.user:null,previousId=state.user&&state.user.id;
+  state.user=next;
+  if(previousId!==(next&&next.id)){
+    clearAccountData();render();
+    if(next)window.setTimeout(loadUserData,0);
+  }
+  updateAuthView();
+}
+async function loadUserData(){
+  if(!supabaseClient||!state.user)return;
+  var userId=state.user.id;
+  var results=await Promise.all([
+    supabaseClient.from("lesson_progress").select("lesson_id"),
+    supabaseClient.from("saved_lessons").select("lesson_id"),
+    supabaseClient.from("liked_lessons").select("lesson_id"),
+    supabaseClient.from("quiz_attempts").select("is_correct")
+  ]);
+  if(!state.user||state.user.id!==userId)return;
+  var failed=results.find(function(result){return result.error});
+  if(failed){authMessage("Could not load your progress: "+failed.error.message);return}
+  state.seen={};results[0].data.forEach(function(row){state.seen[row.lesson_id]=1});
+  state.saved={};results[1].data.forEach(function(row){state.saved[row.lesson_id]=1});
+  state.liked={};results[2].data.forEach(function(row){state.liked[row.lesson_id]=1});
+  state.answered=results[3].data.length;
+  state.correct=results[3].data.filter(function(row){return row.is_correct}).length;
+  state.userDataLoaded=true;
+  render();
+}
+async function recordLessonView(lessonId){
+  var result=await supabaseClient.from("lesson_progress").upsert({user_id:state.user.id,lesson_id:lessonId},{onConflict:"user_id,lesson_id",ignoreDuplicates:true});
+  if(result.error)authMessage("Could not sync lesson progress: "+result.error.message);
+}
+async function recordQuiz(lessonId,selectedIndex,correct){
+  if(!supabaseClient||!state.user)return;
+  var result=await supabaseClient.from("quiz_attempts").insert({user_id:state.user.id,lesson_id:lessonId,selected_index:selectedIndex,is_correct:correct});
+  if(result.error)authMessage("Could not sync quiz result: "+result.error.message);
+}
+async function toggleLesson(kind,lessonId){
+  if(!state.user){accountDialog.showModal();authMessage("Sign in to sync likes and saved lessons across devices.");return}
+  var map=kind==="like"?state.liked:state.saved,shouldSave=!map[lessonId],userId=state.user.id;
+  var table=kind==="like"?"liked_lessons":"saved_lessons";
+  var query=supabaseClient.from(table);
+  var result=shouldSave
+    ?await query.upsert({user_id:userId,lesson_id:lessonId},{onConflict:"user_id,lesson_id",ignoreDuplicates:true})
+    :await query.delete().eq("user_id",userId).eq("lesson_id",lessonId);
+  if(result.error){authMessage("Could not sync this change: "+result.error.message);return}
+  var currentMap=kind==="like"?state.liked:state.saved;
+  if(shouldSave)currentMap[lessonId]=1;else delete currentMap[lessonId];
+  authMessage("");
+}
+async function initializeAuth(){
+  if(!supabaseClient){authMessage("Add your Supabase project URL and publishable key to web/config.js to enable accounts.");return}
+  var result=await supabaseClient.auth.getSession();
+  if(result.error){authMessage(result.error.message);return}
+  applySession(result.data.session);
+  supabaseClient.auth.onAuthStateChange(function(_event,session){applySession(session)});
+}
+authTabs.addEventListener("click",function(event){
+  var mode=event.target.dataset.authMode;if(!mode)return;
+  authMode=mode;
+  [].forEach.call(authTabs.children,function(button){button.classList.toggle("on",button.dataset.authMode===mode)});
+  updateAuthView();authMessage("");
+});
+document.getElementById("account-button").addEventListener("click",function(){
+  accountDialog.showModal();
+  authMessage(supabaseClient?"":"Add your Supabase project URL and publishable key to web/config.js to enable accounts.");
+});
+document.getElementById("dialog-close").addEventListener("click",function(){accountDialog.close()});
+authForm.addEventListener("submit",async function(event){
+  event.preventDefault();
+  if(!supabaseClient){authMessage("Add your Supabase project URL and publishable key to web/config.js first.");return}
+  var email=document.getElementById("auth-email").value.trim(),password=document.getElementById("auth-password").value;
+  var result=authMode==="signup"
+    ?await supabaseClient.auth.signUp({email:email,password:password})
+    :await supabaseClient.auth.signInWithPassword({email:email,password:password});
+  if(result.error){authMessage(result.error.message);return}
+  if(authMode==="signup"&&!result.data.session){authMessage("Check your email to confirm your account, then sign in.");return}
+  authMessage("");applySession(result.data.session);
+});
+document.getElementById("sign-out").addEventListener("click",async function(){
+  if(!supabaseClient)return;
+  var result=await supabaseClient.auth.signOut();
+  if(result.error)authMessage(result.error.message);else{authMessage("Signed out.");accountDialog.close()}
+});
 var io=new IntersectionObserver(function(es){
-  es.forEach(function(en){if(en.isIntersecting&&en.target.dataset.i!=null)mark(+en.target.dataset.i)});
+  es.forEach(function(en){if(en.isIntersecting&&en.target.dataset.lessonId)mark(en.target.dataset.lessonId)});
 },{root:feed,threshold:.6});
 var _render=render;render=function(){_render();document.querySelectorAll(".card[data-i]").forEach(function(c){io.observe(c)})};
 TOPICS.forEach(function(t){
@@ -142,8 +279,8 @@ document.addEventListener("keydown",function(e){
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();feed.scrollBy({top:(e.key==="ArrowDown"?1:-1)*feed.clientHeight,behavior:"smooth"})}
 });
 fetch("cards.json").then(function(r){return r.json()}).then(function(d){
-  CARDS=d.map(function(c){return {t:c.topic,bg:c.bg,fg:c.fg,code:c.codeBg,h:c.kind==="lesson"?c.title:null,q:c.kind==="quiz"?c.title:null,c:c.code,x:c.explanation,o:c.options,a:c.answer}});
-  render();
+  CARDS=d.map(function(c){return {id:c.id,t:c.topic,bg:c.bg,fg:c.fg,code:c.codeBg,h:c.kind==="lesson"?c.title:null,q:c.kind==="quiz"?c.title:null,c:c.code,x:c.explanation,o:c.options,a:c.answer}});
+  render();initializeAuth();
 }).catch(function(){feed.textContent="Couldn\u2019t load lessons. Check your connection and reload."});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script>

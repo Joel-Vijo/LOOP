@@ -1,5 +1,6 @@
 [
   {
+    "id": "python-swap-variables",
     "topic": "Python",
     "kind": "lesson",
     "title": "Swap two variables in one line",
@@ -10,6 +11,7 @@
     "codeBg": "#0d1b34"
   },
   {
+    "id": "javascript-float-equality",
     "topic": "JavaScript",
     "kind": "quiz",
     "title": "What does this print?",
@@ -26,6 +28,7 @@
     "answer": 1
   },
   {
+    "id": "sql-where-having",
     "topic": "SQL",
     "kind": "lesson",
     "title": "WHERE filters rows. HAVING filters groups.",
@@ -36,6 +39,7 @@
     "codeBg": "#06302d"
   },
   {
+    "id": "git-stash-work",
     "topic": "Git",
     "kind": "lesson",
     "title": "Park unfinished work with stash",
@@ -46,6 +50,7 @@
     "codeBg": "#3a1209"
   },
   {
+    "id": "python-list-comprehensions",
     "topic": "Python",
     "kind": "lesson",
     "title": "List comprehensions, read right to left",
@@ -56,6 +61,7 @@
     "codeBg": "#0d1b34"
   },
   {
+    "id": "javascript-typeof-null",
     "topic": "JavaScript",
     "kind": "quiz",
     "title": "What does typeof null return?",
@@ -72,6 +78,7 @@
     "answer": 1
   },
   {
+    "id": "sql-having-after-group-by",
     "topic": "SQL",
     "kind": "quiz",
     "title": "Which clause filters AFTER GROUP BY?",
@@ -88,6 +95,7 @@
     "answer": 1
   },
   {
+    "id": "python-enumerate",
     "topic": "Python",
     "kind": "lesson",
     "title": "Stop using range(len(x))",
@@ -98,6 +106,7 @@
     "codeBg": "#0d1b34"
   },
   {
+    "id": "git-soft-reset",
     "topic": "Git",
     "kind": "quiz",
     "title": "Undo the last commit but keep your changes staged?",
@@ -114,6 +123,7 @@
     "answer": 0
   },
   {
+    "id": "javascript-nullish-coalescing",
     "topic": "JavaScript",
     "kind": "lesson",
     "title": "?? only replaces null and undefined",
