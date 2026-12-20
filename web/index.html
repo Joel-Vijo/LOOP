@@ -57,6 +57,8 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
 #auth-form input{width:100%;padding:11px;border:1px solid #aaa5b7;border-radius:6px;background:#fff;color:#16141f;font:inherit}
 #auth-submit,#sign-out{padding:11px 14px;border:0;border-radius:6px;background:#16141f;color:#fff;font:700 15px "Bricolage Grotesque",sans-serif;cursor:pointer}
 #auth-message{min-height:1.45em;margin-top:12px;color:#6b2632}
+#feedback{position:absolute;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;margin:0;padding:10px 12px;border-radius:6px;background:#16141f;color:#fff;font:600 13px "JetBrains Mono",monospace;opacity:0;pointer-events:none;transition:opacity .15s}
+#feedback.show{opacity:1}
 #signed-in[hidden],#auth-form[hidden],#auth-tabs[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){#feed{scroll-behavior:auto}}
 </style>
@@ -87,6 +89,7 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
     <p id="auth-message" role="status" aria-live="polite"></p>
   </dialog>
   <div id="feed" tabindex="0" aria-label="Lesson feed"></div>
+  <p id="feedback" role="status" aria-live="polite"></p>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
@@ -97,6 +100,7 @@ var state={topic:"All",seen:{},liked:{},saved:{},answered:0,correct:0,user:null,
 var feed=document.getElementById("feed"),chips=document.getElementById("chips");
 var accountDialog=document.getElementById("account-dialog"),authForm=document.getElementById("auth-form"),authTabs=document.getElementById("auth-tabs");
 var authMode="signin",supabaseClient=null;
+var feedbackTimer;
 if(window.supabase&&window.LOOP_CONFIG&&window.LOOP_CONFIG.supabaseUrl.indexOf("YOUR_")===-1&&window.LOOP_CONFIG.supabaseAnonKey.indexOf("YOUR_")===-1){
   supabaseClient=window.supabase.createClient(window.LOOP_CONFIG.supabaseUrl,window.LOOP_CONFIG.supabaseAnonKey);
 }
@@ -172,6 +176,13 @@ function stats(){
   if(p)p.textContent="You saw "+Math.min(n,cs.length)+" lessons, got "+state.correct+" of "+state.answered+" quizzes right and saved "+sv+". The feed stops here on purpose.";
 }
 function authMessage(message){document.getElementById("auth-message").textContent=message||""}
+function notify(message){
+  var feedback=document.getElementById("feedback");
+  feedback.textContent=message;
+  feedback.classList.add("show");
+  window.clearTimeout(feedbackTimer);
+  feedbackTimer=window.setTimeout(function(){feedback.classList.remove("show")},4000);
+}
 function updateAuthView(){
   var signedIn=!!state.user;
   document.getElementById("account-button").textContent=signedIn?"Account":"Sign in";
@@ -225,12 +236,16 @@ async function toggleLesson(kind,lessonId){
   var table=kind==="like"?"liked_lessons":"saved_lessons";
   var query=supabaseClient.from(table);
   var result=shouldSave
-    ?await query.upsert({user_id:userId,lesson_id:lessonId},{onConflict:"user_id,lesson_id",ignoreDuplicates:true})
+    ?await query.insert({user_id:userId,lesson_id:lessonId}).select("lesson_id").single()
     :await query.delete().eq("user_id",userId).eq("lesson_id",lessonId);
-  if(result.error){authMessage("Could not sync this change: "+result.error.message);return}
+  if(result.error){
+    var message="Could not sync this change: "+result.error.message;
+    authMessage(message);notify(message);return
+  }
   var currentMap=kind==="like"?state.liked:state.saved;
   if(shouldSave)currentMap[lessonId]=1;else delete currentMap[lessonId];
   authMessage("");
+  notify(shouldSave?(kind==="save"?"Saved to your account.":"Liked."):(kind==="save"?"Removed from saved lessons.":"Like removed."));
 }
 async function initializeAuth(){
   if(!supabaseClient){authMessage("Add your Supabase project URL and publishable key to web/config.js to enable accounts.");return}
