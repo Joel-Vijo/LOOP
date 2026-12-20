@@ -1,0 +1,126 @@
+[
+  {
+    "topic": "Python",
+    "kind": "lesson",
+    "title": "Swap two variables in one line",
+    "code": "a, b = 1, 2\na, b = b, a\nprint(a, b)  # 2 1",
+    "explanation": "Python builds a tuple on the right first, then unpacks it. No temp variable needed.",
+    "bg": "#1d3a6b",
+    "fg": "#f4f1fb",
+    "codeBg": "#0d1b34"
+  },
+  {
+    "topic": "JavaScript",
+    "kind": "quiz",
+    "title": "What does this print?",
+    "code": "console.log(0.1 + 0.2 === 0.3)",
+    "explanation": "Floats are stored in binary, so 0.1 + 0.2 is 0.30000000000000004. Compare with a tolerance instead.",
+    "bg": "#f2c94c",
+    "fg": "#1c1500",
+    "codeBg": "#1c1500",
+    "options": [
+      "true",
+      "false",
+      "TypeError"
+    ],
+    "answer": 1
+  },
+  {
+    "topic": "SQL",
+    "kind": "lesson",
+    "title": "WHERE filters rows. HAVING filters groups.",
+    "code": "SELECT team, COUNT(*) AS n\nFROM players\nWHERE active = 1\nGROUP BY team\nHAVING COUNT(*) > 5;",
+    "explanation": "WHERE runs before grouping, so it can’t see aggregates. HAVING runs after.",
+    "bg": "#0f6b66",
+    "fg": "#effaf8",
+    "codeBg": "#06302d"
+  },
+  {
+    "topic": "Git",
+    "kind": "lesson",
+    "title": "Park unfinished work with stash",
+    "code": "git stash push -m \"wip: login form\"\ngit switch main\ngit stash pop",
+    "explanation": "Stash saves your uncommitted changes and cleans the tree. Pop brings them back.",
+    "bg": "#c8472b",
+    "fg": "#fff6f1",
+    "codeBg": "#3a1209"
+  },
+  {
+    "topic": "Python",
+    "kind": "lesson",
+    "title": "List comprehensions, read right to left",
+    "code": "squares = [n * n for n in range(10) if n % 2 == 0]",
+    "explanation": "Read it as: for each n in range(10), keep the even ones, then square them.",
+    "bg": "#1d3a6b",
+    "fg": "#f4f1fb",
+    "codeBg": "#0d1b34"
+  },
+  {
+    "topic": "JavaScript",
+    "kind": "quiz",
+    "title": "What does typeof null return?",
+    "code": "console.log(typeof null)",
+    "explanation": "A bug from the first version of JavaScript that can’t be fixed without breaking the web. Check with value === null.",
+    "bg": "#f2c94c",
+    "fg": "#1c1500",
+    "codeBg": "#1c1500",
+    "options": [
+      "\"null\"",
+      "\"object\"",
+      "\"undefined\""
+    ],
+    "answer": 1
+  },
+  {
+    "topic": "SQL",
+    "kind": "quiz",
+    "title": "Which clause filters AFTER GROUP BY?",
+    "code": "SELECT team, COUNT(*)\nFROM players\nGROUP BY team\n-- ??? COUNT(*) > 5",
+    "explanation": "HAVING works on aggregated results. WHERE works on individual rows.",
+    "bg": "#0f6b66",
+    "fg": "#effaf8",
+    "codeBg": "#06302d",
+    "options": [
+      "WHERE",
+      "HAVING",
+      "FILTER BY"
+    ],
+    "answer": 1
+  },
+  {
+    "topic": "Python",
+    "kind": "lesson",
+    "title": "Stop using range(len(x))",
+    "code": "for i, name in enumerate(names, start=1):\n    print(i, name)",
+    "explanation": "enumerate gives you the index and the item together, with no manual indexing.",
+    "bg": "#1d3a6b",
+    "fg": "#f4f1fb",
+    "codeBg": "#0d1b34"
+  },
+  {
+    "topic": "Git",
+    "kind": "quiz",
+    "title": "Undo the last commit but keep your changes staged?",
+    "code": "# last commit was a mistake",
+    "explanation": "--soft moves the branch back and leaves the changes staged. --hard throws them away.",
+    "bg": "#c8472b",
+    "fg": "#fff6f1",
+    "codeBg": "#3a1209",
+    "options": [
+      "git reset --soft HEAD~1",
+      "git reset --hard HEAD~1",
+      "git revert --no-edit"
+    ],
+    "answer": 0
+  },
+  {
+    "topic": "JavaScript",
+    "kind": "lesson",
+    "title": "?? only replaces null and undefined",
+    "code": "const qty = 0;\nqty || 10  // 10\nqty ?? 10  // 0",
+    "explanation": "|| treats 0, \"\" and false as missing. ?? only treats null and undefined as missing.",
+    "bg": "#f2c94c",
+    "fg": "#1c1500",
+    "codeBg": "#1c1500"
+  }
+]

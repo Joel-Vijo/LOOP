@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loop – short lessons that end</title>
+<meta name="claude:search" content="A vertical swipe feed of short programming lessons and quizzes in the style of Reels or YouTube Shorts. You scroll through code tips for Python, JavaScript, SQL and Git, answer quiz cards, save favourites and reach a finish line instead of an endless feed. Prototype of an anti-doomscrolling learning app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{--page:#e9e6f0;--ink:#16141f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#0e0d14}}
+:root[data-theme="dark"]{--page:#0e0d14}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--page);font-family:"Bricolage Grotesque",system-ui,sans-serif;display:flex;justify-content:center}
+#app{position:relative;width:100%;max-width:430px;height:100%;overflow:hidden;background:#000}
+#feed{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+#feed::-webkit-scrollbar{display:none}
+.card{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding:112px 64px 40px 22px;display:flex;flex-direction:column;justify-content:center;gap:16px;color:var(--fg)}
+.lang{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:600;opacity:.75}
+h2{margin:0;font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+pre{margin:0;padding:16px;border-radius:6px;background:var(--code);color:#f4f1fb;font:400 14px/1.55 "JetBrains Mono",monospace;overflow-x:auto;white-space:pre}
+p{margin:0;font-size:17px;line-height:1.45;max-width:34ch}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{font:600 15px "JetBrains Mono",monospace;text-align:left;padding:13px 14px;border-radius:6px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.opt:focus-visible,.side button:focus-visible,.chip:focus-visible,.cta:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.opt.right{background:#fff;color:#111;border-color:#fff}
+.opt.wrong{opacity:.45;text-decoration:line-through}
+.why{display:none}.why.show{display:block}
+.side{position:absolute;right:10px;bottom:88px;display:flex;flex-direction:column;gap:18px;align-items:center;z-index:3}
+.side button{width:46px;height:46px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;font-size:20px;cursor:pointer}
+.side button.on{background:#fff;color:#c1121f}
+.side small{display:block;color:#fff;font:600 11px "JetBrains Mono",monospace;text-align:center;margin-top:3px}
+#top{position:absolute;top:0;left:0;right:0;z-index:5;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 10px;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+#chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;font:600 13px "Bricolage Grotesque",sans-serif;color:#fff;background:rgba(255,255,255,.16);border:0;border-radius:99px;padding:7px 14px;cursor:pointer}
+.chip.on{background:#fff;color:#111}
+#meter{display:flex;gap:4px;margin-top:10px}
+#meter i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}
+#meter i.done{background:#fff}
+#status{color:#fff;font:600 12px "JetBrains Mono",monospace;margin-top:7px;display:flex;justify-content:space-between}
+.hint{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;color:currentColor;font:600 12px "JetBrains Mono",monospace;opacity:.7}
+.end{align-items:flex-start;gap:18px}
+.cta{font:700 16px "Bricolage Grotesque",sans-serif;padding:14px 22px;border-radius:6px;border:0;background:#fff;color:#111;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#feed{scroll-behavior:auto}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16141f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Loop">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div id="chips" role="tablist" aria-label="Topics"></div>
+    <div id="meter" aria-hidden="true"></div>
+    <div id="status"><span id="count"></span><span id="streak"></span></div>
+  </div>
+  <div id="feed" tabindex="0" aria-label="Lesson feed"></div>
+</div>
+<script>
+var CARDS=[];
+var TOPICS=["All","Python","JavaScript","SQL","Git"];
+var state={topic:"All",seen:{},liked:{},saved:{},answered:0,correct:0};
+var feed=document.getElementById("feed"),chips=document.getElementById("chips");
+function list(){return CARDS.map(function(c,i){c.id=i;return c}).filter(function(c){return state.topic==="All"||c.t===state.topic})}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function render(){
+  var cs=list();feed.innerHTML="";state.seen={};
+  cs.forEach(function(c,i){
+    var s=el("section","card");s.style.background=c.bg;s.style.setProperty("--fg",c.fg);s.style.setProperty("--code",c.code);s.dataset.i=i;
+    s.appendChild(el("div","lang",c.t+(c.q?" · quiz":" · lesson")));
+    s.appendChild(el("h2","",c.q||c.h));
+    s.appendChild(el("pre","",c.c));
+    var why=el("p","why",c.x);
+    if(c.q){
+      var box=el("div","opts");
+      c.o.forEach(function(o,k){
+        var b=el("button","opt",o);
+        b.onclick=function(){
+          if(box.dataset.done)return;box.dataset.done=1;
+          state.answered++;if(k===c.a)state.correct++;
+          [].forEach.call(box.children,function(x,j){x.classList.add(j===c.a?"right":(j===k?"wrong":"wrong"))});
+          if(k===c.a){b.classList.remove("wrong")}
+          why.classList.add("show");stats();
+        };
+        box.appendChild(b);
+      });
+      s.appendChild(box);s.appendChild(why);
+    }else{s.appendChild(why);why.classList.add("show")}
+    var side=el("div","side");
+    side.appendChild(act("♥","like",c));side.appendChild(act("★","save",c));
+    s.appendChild(side);
+    s.appendChild(el("div","hint",i<cs.length-1?"swipe up for the next one":"last one"));
+    feed.appendChild(s);
+  });
+  var e=el("section","card end");e.style.background="#16141f";e.style.setProperty("--fg","#f4f1fb");e.id="end";
+  e.appendChild(el("div","lang","Done for this round"));
+  var eh=el("h2","","You’re finished. Go build something.");e.appendChild(eh);
+  var ep=el("p","","");ep.id="endp";e.appendChild(ep);
+  var btn=el("button","cta","Start another round");btn.onclick=function(){state.topic=state.topic;render();feed.scrollTop=0};
+  e.appendChild(btn);feed.appendChild(e);
+  var m=document.getElementById("meter");m.innerHTML="";cs.forEach(function(){m.appendChild(document.createElement("i"))});
+  mark(0);stats();
+}
+function act(icon,kind,c){
+  var w=el("div","");var b=el("button","",icon);
+  b.setAttribute("aria-label",kind+" this lesson");
+  var map=kind==="like"?state.liked:state.saved;
+  var n=el("small","",kind==="like"?String(12+c.id*7):"save");
+  b.onclick=function(){
+    map[c.id]=!map[c.id];b.classList.toggle("on",!!map[c.id]);
+    if(kind==="like")n.textContent=String(12+c.id*7+(map[c.id]?1:0));
+    stats();
+  };
+  w.appendChild(b);w.appendChild(n);return w;
+}
+function mark(i){
+  state.seen[i]=1;var cs=list(),ms=document.querySelectorAll("#meter i");
+  ms.forEach(function(x,k){x.classList.toggle("done",!!state.seen[k])});stats();
+}
+function stats(){
+  var cs=list(),n=Object.keys(state.seen).length,sv=Object.keys(state.saved).filter(function(k){return state.saved[k]}).length;
+  document.getElementById("count").textContent=Math.min(n,cs.length)+" of "+cs.length+" today";
+  document.getElementById("streak").textContent=state.answered?state.correct+"/"+state.answered+" quiz":"";
+  var p=document.getElementById("endp");
+  if(p)p.textContent="You saw "+Math.min(n,cs.length)+" lessons, got "+state.correct+" of "+state.answered+" quizzes right and saved "+sv+". The feed stops here on purpose.";
+}
+var io=new IntersectionObserver(function(es){
+  es.forEach(function(en){if(en.isIntersecting&&en.target.dataset.i!=null)mark(+en.target.dataset.i)});
+},{root:feed,threshold:.6});
+var _render=render;render=function(){_render();document.querySelectorAll(".card[data-i]").forEach(function(c){io.observe(c)})};
+TOPICS.forEach(function(t){
+  var b=el("button","chip"+(t==="All"?" on":""),t);b.setAttribute("role","tab");
+  b.onclick=function(){state.topic=t;[].forEach.call(chips.children,function(x){x.classList.toggle("on",x===b)});render();feed.scrollTop=0};
+  chips.appendChild(b);
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();feed.scrollBy({top:(e.key==="ArrowDown"?1:-1)*feed.clientHeight,behavior:"smooth"})}
+});
+fetch("cards.json").then(function(r){return r.json()}).then(function(d){
+  CARDS=d.map(function(c){return {t:c.topic,bg:c.bg,fg:c.fg,code:c.codeBg,h:c.kind==="lesson"?c.title:null,q:c.kind==="quiz"?c.title:null,c:c.code,x:c.explanation,o:c.options,a:c.answer}});
+  render();
+}).catch(function(){feed.textContent="Couldn\u2019t load lessons. Check your connection and reload."});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
